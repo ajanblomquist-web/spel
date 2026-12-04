@@ -21,6 +21,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local EggRoll = require(script.Parent.Parent.EggRoll)
 local Events = require(script.Parent.Parent.Events)
 local Notify = require(script.Parent.Parent.Notify)
+local PromptGuard = require(script.Parent.Parent.PromptGuard)
 local Visuals = require(script.Parent.Parent.Visuals)
 
 local CarryService = {}
@@ -64,6 +65,28 @@ function CarryService.StopCarry(player: Player)
 	player:SetAttribute("CarryProtectedUntil", nil)
 end
 
+-- Ends a carry that didn't make it home (death, reset, leaving). An egg stolen
+-- from someone's nest goes back to that owner if they're still here;
+-- otherwise it's lost. Returns true if it went back.
+local function loseCarry(player: Player): boolean
+	local carry = carrying[player]
+	if not carry then
+		return false
+	end
+	local egg = carry.Egg
+	local ownerId = egg.NestOwner
+	CarryService.StopCarry(player)
+	local owner = if ownerId then Players:GetPlayerByUserId(ownerId) else nil
+	if owner and owner ~= player and DataService.IsLoaded(owner) then
+		egg.NestOwner = nil
+		NestService.GiveEgg(owner, egg)
+		Notify.Player(owner, "Your stolen " .. egg.Rarity .. " egg came back to your nest!", "good")
+		Notify.Player(player, "The egg went back to its owner's nest.", "bad")
+		return true
+	end
+	return false
+end
+
 local trySteal -- defined below
 
 -- Puts an egg above the player's head. protectSeconds = time before it can be stolen.
@@ -101,8 +124,11 @@ function CarryService.StartCarry(player: Player, egg, protectSeconds: number): b
 	prompt.MaxActivationDistance = Balance.StealRange
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("NotForUserId", player.UserId) -- the carrier's own client hides it
+	local heldLongEnough = PromptGuard.Watch(prompt)
 	prompt.Triggered:Connect(function(thief)
-		trySteal(thief, player)
+		if heldLongEnough(thief) then
+			trySteal(thief, player)
+		end
 	end)
 	prompt.Parent = root
 
@@ -366,7 +392,7 @@ function CarryService.Init(Services)
 	NestService = Services.NestService
 
 	DataService.OnRemoving(function(player)
-		CarryService.StopCarry(player)
+		loseCarry(player)
 		CarryService.ClearDigSpot(player)
 		lastFullWarning[player] = nil
 	end)
@@ -378,15 +404,14 @@ function CarryService.Start()
 			local humanoid = character:WaitForChild("Humanoid", 5) :: Humanoid?
 			if humanoid then
 				humanoid.Died:Connect(function()
-					if carrying[player] then
-						CarryService.StopCarry(player)
+					if carrying[player] and not loseCarry(player) then
 						Notify.Player(player, "Oh no, you dropped your egg!", "bad")
 					end
 				end)
 			end
 		end)
 		player.CharacterRemoving:Connect(function()
-			CarryService.StopCarry(player)
+			loseCarry(player)
 		end)
 	end
 	Players.PlayerAdded:Connect(onPlayer)
@@ -396,7 +421,10 @@ function CarryService.Start()
 
 	while true do
 		task.wait(0.25)
-		checkDeliveries()
+		local ok, err = xpcall(checkDeliveries, debug.traceback)
+		if not ok then
+			warn("[CarryService] tick error: " .. tostring(err))
+		end
 	end
 end
 

@@ -20,6 +20,7 @@ local FormatNumber = require(ReplicatedStorage.Shared.Util.FormatNumber)
 local Passes = require(ReplicatedStorage.Shared.Config.Passes)
 local EggRoll = require(script.Parent.Parent.EggRoll)
 local Notify = require(script.Parent.Parent.Notify)
+local PromptGuard = require(script.Parent.Parent.PromptGuard)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Visuals = require(script.Parent.Parent.Visuals)
 local Events = require(script.Parent.Parent.Events)
@@ -119,8 +120,11 @@ function NestService.RenderIncubators(player: Player)
 				Notify.Player(player, thief.DisplayName .. " is stealing from your nest! Lock it!", "bad")
 			end
 		end)
+		local heldLongEnough = PromptGuard.Watch(prompt)
 		prompt.Triggered:Connect(function(thief)
-			stealFromNest(player, thief, eggId)
+			if heldLongEnough(thief) then
+				stealFromNest(player, thief, eggId)
+			end
 		end)
 		prompt.Parent = egg
 
@@ -149,7 +153,11 @@ stealFromNest = function(owner: Player, thief: Player, eggId: string)
 	for i, entry in data.Incubating do
 		if entry.Egg.Id == eggId then
 			table.remove(data.Incubating, i)
+			-- Remember whose egg it was: if the thief never gets it home (dies,
+			-- resets, leaves), CarryService gives it back to the owner.
+			entry.Egg.NestOwner = owner.UserId
 			if not CarryService.StartCarry(thief, entry.Egg, Balance.StealProtectSeconds) then
+				entry.Egg.NestOwner = nil
 				table.insert(data.Incubating, i, entry) -- put it back if something went wrong
 				return
 			end
@@ -304,6 +312,7 @@ function NestService.TryAddEgg(player: Player, egg): boolean
 	if not data or #data.Incubating >= Balance.IncubatorSlots then
 		return false
 	end
+	egg.NestOwner = nil -- safely in a nest now: it belongs to this player
 	local rarity = Eggs.RarityById[egg.Rarity]
 	local duration = rarity.IncubateSeconds * Balance.IncubationScale()
 	if MonetizationService.Has(player, "FastIncubator") then
@@ -475,7 +484,11 @@ function NestService.Start()
 		task.wait(1)
 		for _, player in DataService.LoadedPlayers() do
 			if player.Parent == Players then
-				processHatching(player)
+				-- Protected so one bad egg can't stop hatching for the whole server.
+				local ok, err = xpcall(processHatching, debug.traceback, player)
+				if not ok then
+					warn("[NestService] tick error: " .. tostring(err))
+				end
 			end
 		end
 	end

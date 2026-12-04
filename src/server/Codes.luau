@@ -1,4 +1,4 @@
--- Codes.luau
+-- Codes.luau (server-only: kept out of ReplicatedStorage so players can't read codes early)
 -- Redeemable codes for the Codes box at the top of the Shop. Share them on
 -- YouTube, Discord or the group wall. Each code works once per player.
 --

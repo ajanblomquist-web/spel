@@ -13,6 +13,7 @@ local Eggs = require(ReplicatedStorage.Shared.Config.Eggs)
 local WeightedRandom = require(ReplicatedStorage.Shared.Util.WeightedRandom)
 local Events = require(script.Parent.Parent.Events)
 local Notify = require(script.Parent.Parent.Notify)
+local PromptGuard = require(script.Parent.Parent.PromptGuard)
 local Visuals = require(script.Parent.Parent.Visuals)
 
 local NpcService = {}
@@ -155,7 +156,12 @@ giveEgg = function()
 	prompt.HoldDuration = 0.8
 	prompt.MaxActivationDistance = 11
 	prompt.RequiresLineOfSight = false
-	prompt.Triggered:Connect(onStolen)
+	local heldLongEnough = PromptGuard.Watch(prompt)
+	prompt.Triggered:Connect(function(player)
+		if heldLongEnough(player) then
+			onStolen(player)
+		end
+	end)
 	prompt.Parent = root
 
 	carried = { Egg = egg, Part = part, Prompt = prompt }
@@ -163,23 +169,30 @@ end
 
 local function wander()
 	while true do
-		if not thief or not thief.Parent then
-			thief = buildThief()
-			carried = nil
-			giveEgg()
-		end
-		local humanoid = (thief :: Model):FindFirstChildOfClass("Humanoid")
-		if humanoid then
-			humanoid:MoveTo(randomPoint())
-			local finished = false
-			local connection = humanoid.MoveToFinished:Connect(function()
-				finished = true
-			end)
-			local started = os.clock()
-			while not finished and os.clock() - started < 10 do
-				task.wait(0.2)
+		-- Protected so one error can't stop the Egg Thief for the rest of the server.
+		local ok, err = xpcall(function()
+			if not thief or not thief.Parent then
+				thief = buildThief()
+				carried = nil
+				giveEgg()
 			end
-			connection:Disconnect()
+			local humanoid = (thief :: Model):FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid:MoveTo(randomPoint())
+				local finished = false
+				local connection = humanoid.MoveToFinished:Connect(function()
+					finished = true
+				end)
+				local started = os.clock()
+				while not finished and os.clock() - started < 10 do
+					task.wait(0.2)
+				end
+				connection:Disconnect()
+			end
+		end, debug.traceback)
+		if not ok then
+			warn("[NpcService] tick error: " .. tostring(err))
+			thief = nil -- rebuild it next time round
 		end
 		task.wait(rng:NextNumber(0.3, 1.5))
 	end

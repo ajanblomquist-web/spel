@@ -1,12 +1,12 @@
 -- CodeService.luau
--- Redeems codes from the Shop's Codes box (see Config/Codes). Each code works
+-- Redeems codes from the Shop's Codes box (see src/server/Codes.luau). Each code works
 -- once per player; answers come back as toasts.
 --
 -- Saved data: data.Codes = { [CODE] = true }
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Codes = require(ReplicatedStorage.Shared.Config.Codes)
+local Codes = require(script.Parent.Parent.Codes) -- server-only, so players can't read upcoming codes
 local Notify = require(script.Parent.Parent.Notify)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
