@@ -156,18 +156,22 @@ local function upload(player: Player)
 		return
 	end
 	weeklyData(data)
-	lastUploaded[player] = lastUploaded[player] or {}
+	local uploaded = lastUploaded[player]
+	if not uploaded then
+		uploaded = {}
+		lastUploaded[player] = uploaded
+	end
 	for _, board in BOARDS do
 		local value = math.floor(board.Value(player, data))
 		local key = board.Key .. (if board.Weekly then "_W" .. data.Weekly.Week else "")
-		if value > 0 and lastUploaded[player][key] ~= value then
+		if value > 0 and uploaded[key] ~= value then
 			local store = storeFor(board)
 			if store then
 				local ok, err = pcall(function()
 					store:SetAsync(tostring(player.UserId), value)
 				end)
 				if ok then
-					lastUploaded[player][key] = value
+					uploaded[key] = value
 				else
 					warn("[LeaderboardService] Upload failed: " .. tostring(err))
 				end
@@ -325,8 +329,10 @@ function LeaderboardService.Init(Services)
 		weeklyData(data)
 	end)
 	DataService.OnRemoving(function(player)
-		task.spawn(upload, player)
-		lastUploaded[player] = nil
+		task.spawn(function()
+			upload(player)
+			lastUploaded[player] = nil
+		end)
 	end)
 	Events.On("Steal", function(player, _egg, fromNpc)
 		local data = DataService.Get(player)
@@ -353,7 +359,12 @@ function LeaderboardService.Start()
 	task.spawn(function()
 		while true do
 			for _, player in DataService.LoadedPlayers() do
-				task.spawn(upload, player)
+				task.spawn(function()
+					local ok, err = xpcall(upload, debug.traceback, player)
+					if not ok then
+						warn("[LeaderboardService] tick error: " .. tostring(err))
+					end
+				end)
 			end
 			task.wait(UPLOAD_SECONDS)
 		end
@@ -362,7 +373,10 @@ function LeaderboardService.Start()
 		task.wait(5) -- let the first uploads land
 		while true do
 			for _, board in BOARDS do
-				render(board)
+				local ok, err = xpcall(render, debug.traceback, board)
+				if not ok then
+					warn("[LeaderboardService] tick error: " .. tostring(err))
+				end
 			end
 			task.wait(REFRESH_SECONDS)
 		end
