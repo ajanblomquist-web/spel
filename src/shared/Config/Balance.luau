@@ -8,15 +8,19 @@ local Balance = {}
 
 -- Movement
 Balance.WalkSpeed = 24
-Balance.CarrySpeedMultiplier = 0.75 -- carrying an egg makes you slower
--- Field speed: out in the fling field you run fast, so fetching far eggs is
--- quick and the slow, dangerous part is carrying the egg back through the hub
--- (where thieves and bonkers are). Ramps from 1x at FieldSpeedStart studs past
--- the launch pad up to FieldSpeedMax at FieldSpeedFullAt studs and beyond.
--- Stacks with Speedy Boots and the carry slowdown. No effect in the hub.
+Balance.CarrySpeedMultiplier = 0.75 -- carrying an egg makes you slower (near the hub only)
+-- Field speed: out in the fling field you run very fast, so fetching eggs from
+-- any zone is quick and the slow, dangerous part is carrying the egg back
+-- through the hub (where thieves and bonkers are). Ramps from 1x at
+-- FieldSpeedStart studs past the launch pad to FieldSpeedMax at
+-- FieldSpeedFullAt, then keeps rising to FieldSpeedDeepMax at FieldSpeedDeepAt
+-- so the far zones aren't a long walk. The carry slowdown fades out as field
+-- speed ramps up. Stacks with Speedy Boots. No effect in the hub.
 Balance.FieldSpeedStart = 30
 Balance.FieldSpeedFullAt = 150
-Balance.FieldSpeedMax = 3.5
+Balance.FieldSpeedMax = 5
+Balance.FieldSpeedDeepAt = 1500
+Balance.FieldSpeedDeepMax = 9
 
 -- Training
 Balance.TrainCooldown = 0.3 -- seconds between reps (server enforced)

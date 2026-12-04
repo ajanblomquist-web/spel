@@ -101,7 +101,7 @@ Now press **Play**.
 **First 30 minutes: burst, slow climb, breakthrough**
 - **Quest chain** of 24 quests, always one on screen with a progress bar and its reward (coins or a timed 2x boost)
 - **Egg Thief** NPC walking around the hub with an egg anyone can steal: teaches stealing and works in solo servers (counts for quests, not the Steals leaderboard)
-- **Field speed**: you walk faster the further out into the fling field you are (up to 2.25x at 600 studs), so fetching far eggs stays quick
+- **Field speed**: you walk faster the further out into the fling field you are (see below for the current numbers), so fetching far eggs stays quick
 - **Playtime gifts** at 3, 8, 15, 25, 40 and 60 minutes (coins, 2x boosts, a Rare and an Epic egg)
 - The **Shop button bounces with a "!"** when you can afford your next upgrade
 - **Timed boosts** (2x Luck, Coins, Strength) with timers on the left
@@ -133,7 +133,7 @@ Now press **Play**.
   - **Crystal Caves** (1450-1750m, x13 luck, Toughness 60): Crystal Raptor, Geode Ankylo, Prism Trike, Amethyst Brachio (Mythic). Reached after 3-4 rebirths (~8-9 h).
   - **Meteor Crater** (1750-2050m, x19 luck, Toughness 100): Star Raptor, Comet Stego, Orbit Ptero, Comet Spino (Mythic). Reached after about 6 rebirths (~24 h).
   - **Sky Island** (2050-2350m, x28 luck, Toughness 130), the secret last zone: its signs say "???" until you land there. Cloud Compy, Sky Ptero, Aurora Parasaur (Mythic) and Celestial Rex (Secret). The long-term goal (~50 h, about 7 rebirths).
-  - Field speed: you run 3.5x speed from 150m out, so fetching eggs is quick and the hub (where thieves and bonkers wait) is the slow, risky part.
+  - Field speed: you run 5x speed from 150m out, rising to 9x by 1500m, and carrying an egg only slows you near the hub. Fetching eggs from any zone is quick; the hub (where thieves and bonkers wait) is the slow, risky part.
 - **Shop sections**: Codes, Rebirth, Training Rocks, Shovels, Weapons, Weapon Skins, Robux Deals (Starter Pack, Rare Egg) and Coin Packs.
 - **Codes**: type a code in the box at the top of the Shop. Each works once per player. Starting codes: `FOSSIL` (2x Luck 15 min), `RELEASE` (10 min of income, at least 1,000 coins), `DINOPOWER` (2x Strength 15 min). Add codes in `src/server/Codes.luau` (server-only, so players can't peek) (rewards use the gift format; optional expiry date).
 - **Global leaderboards**: four boards next to the launch pad, shared by all servers: Top Thieves and Top Diggers (this week, reset Monday 00:00 UTC), Top Collectors (Index boxes) and Richest Nests (coins per second). In Studio without API access they show the players in your server.
