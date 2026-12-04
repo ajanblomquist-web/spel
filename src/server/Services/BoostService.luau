@@ -85,19 +85,29 @@ function BoostService.Start()
 	-- Clear finished boosts so the UI timer disappears.
 	while true do
 		task.wait(1)
-		for _, name in NAMES do
-			local endsAt = Workspace:GetAttribute("ServerBoost_" .. name)
-			if endsAt and endsAt <= Workspace:GetServerTimeNow() then
-				Workspace:SetAttribute("ServerBoost_" .. name, nil)
-				Notify.All("Server 2x " .. name .. " ended.", "info")
+		local ok, err = xpcall(function()
+			for _, name in NAMES do
+				local endsAt = Workspace:GetAttribute("ServerBoost_" .. name)
+				if endsAt and endsAt <= Workspace:GetServerTimeNow() then
+					Workspace:SetAttribute("ServerBoost_" .. name, nil)
+					Notify.All("Server 2x " .. name .. " ended.", "info")
+				end
 			end
+		end, debug.traceback)
+		if not ok then
+			warn("[BoostService] tick error: " .. tostring(err))
 		end
 		for _, player in DataService.LoadedPlayers() do
-			for _, name in NAMES do
-				if player:GetAttribute("Boost_" .. name) and not BoostService.IsActive(player, name) then
-					player:SetAttribute("Boost_" .. name, nil)
-					Notify.Player(player, "Your 2x " .. name .. " boost ended.", "info")
+			local pok, perr = xpcall(function()
+				for _, name in NAMES do
+					if player:GetAttribute("Boost_" .. name) and not BoostService.IsActive(player, name) then
+						player:SetAttribute("Boost_" .. name, nil)
+						Notify.Player(player, "Your 2x " .. name .. " boost ended.", "info")
+					end
 				end
+			end, debug.traceback)
+			if not pok then
+				warn("[BoostService] tick error: " .. tostring(perr))
 			end
 		end
 	end

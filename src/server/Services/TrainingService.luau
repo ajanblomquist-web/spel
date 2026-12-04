@@ -78,10 +78,15 @@ function TrainingService.Start()
 			task.wait(0.1)
 			local now = os.clock()
 			for _, player in DataService.LoadedPlayers() do
-				local idle = now - (lastActive[player] or 0) >= Balance.FreeAutoTrainIdleSeconds
-				local due = now - (lastRep[player] or 0) >= Balance.TrainCooldown
-				if idle and due and isNearRock(player) then
-					doRep(player, Balance.FreeAutoTrainEfficiency)
+				local ok, err = xpcall(function()
+					local idle = now - (lastActive[player] or 0) >= Balance.FreeAutoTrainIdleSeconds
+					local due = now - (lastRep[player] or 0) >= Balance.TrainCooldown
+					if idle and due and isNearRock(player) then
+						doRep(player, Balance.FreeAutoTrainEfficiency)
+					end
+				end, debug.traceback)
+				if not ok then
+					warn("[TrainingService] tick error: " .. tostring(err))
 				end
 			end
 		end

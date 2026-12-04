@@ -22,6 +22,8 @@ local WeaponService = {}
 local DataService, MonetizationService, CarryService
 
 local lastBonk: { [Player]: number } = {}
+local lastEquip: { [Player]: number } = {}
+local EQUIP_COOLDOWN = 0.5 -- seconds, shared by EquipWeapon and EquipSkin
 
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
@@ -169,24 +171,48 @@ local function buy(player: Player, weaponId: any)
 	Events.Fire("Buy", player, "Weapons", weapon.Order)
 end
 
+-- True (and starts the cooldown) if this player may change gear right now.
+local function equipReady(player: Player): boolean
+	local now = os.clock()
+	if lastEquip[player] and now - lastEquip[player] < EQUIP_COOLDOWN then
+		return false
+	end
+	lastEquip[player] = now
+	return true
+end
+
 local function equip(player: Player, weaponId: any)
+	if not equipReady(player) then
+		return
+	end
 	local data = DataService.Get(player)
-	if data and type(weaponId) == "string" and WeaponService.Owns(player, weaponId) then
+	if
+		data
+		and type(weaponId) == "string"
+		and data.Weapons.Equipped ~= weaponId
+		and WeaponService.Owns(player, weaponId)
+	then
 		data.Weapons.Equipped = weaponId
 		refresh(player)
 	end
 end
 
 local function equipSkin(player: Player, skinId: any)
+	if not equipReady(player) then
+		return
+	end
 	local data = DataService.Get(player)
 	if not data then
 		return
 	end
 	if skinId == nil or skinId == false then
+		if data.Weapons.Skin == nil then
+			return
+		end
 		data.Weapons.Skin = nil
 	elseif type(skinId) == "string" then
 		local skin = Weapons.SkinById[skinId]
-		if not skin or not MonetizationService.Has(player, skin.Pass) then
+		if not skin or data.Weapons.Skin == skinId or not MonetizationService.Has(player, skin.Pass) then
 			return
 		end
 		data.Weapons.Skin = skinId
@@ -234,6 +260,7 @@ function WeaponService.Init(Services)
 	end)
 	DataService.OnRemoving(function(player)
 		lastBonk[player] = nil
+		lastEquip[player] = nil
 	end)
 	MonetizationService.OnPassChanged(function(player, key)
 		for _, weapon in Weapons.List do

@@ -130,21 +130,26 @@ function EventService.Start()
 	end
 
 	while true do
-		local event, endsAt = current()
-		local key = if event then event.Id .. ":" .. tostring(endsAt) else nil
-		if key ~= activeKey then
-			activeKey = key
-			if event and endsAt then
-				Workspace:SetAttribute("EventId", event.Id)
-				Workspace:SetAttribute("EventEndsAt", Workspace:GetServerTimeNow() + (endsAt - os.time()))
-				Remotes.Get("Celebrate"):FireAllClients("Event", {
-					Name = event.Name,
-					Text = WorldEvents.Describe(event),
-				})
-			else
-				Workspace:SetAttribute("EventId", nil)
-				Workspace:SetAttribute("EventEndsAt", nil)
+		local ok, err = xpcall(function()
+			local event, endsAt = current()
+			local key = if event then event.Id .. ":" .. tostring(endsAt) else nil
+			if key ~= activeKey then
+				activeKey = key
+				if event and endsAt then
+					Workspace:SetAttribute("EventId", event.Id)
+					Workspace:SetAttribute("EventEndsAt", Workspace:GetServerTimeNow() + (endsAt - os.time()))
+					Remotes.Get("Celebrate"):FireAllClients("Event", {
+						Name = event.Name,
+						Text = WorldEvents.Describe(event),
+					})
+				else
+					Workspace:SetAttribute("EventId", nil)
+					Workspace:SetAttribute("EventEndsAt", nil)
+				end
 			end
+		end, debug.traceback)
+		if not ok then
+			warn("[EventService] tick error: " .. tostring(err))
 		end
 		task.wait(1)
 	end

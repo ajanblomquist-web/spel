@@ -67,7 +67,12 @@ function DailyService.Start()
 	while true do
 		task.wait(60)
 		for _, player in DataService.LoadedPlayers() do
-			publish(player)
+			local ok, err = xpcall(function()
+				publish(player)
+			end, debug.traceback)
+			if not ok then
+				warn("[DailyService] tick error: " .. tostring(err))
+			end
 		end
 	end
 end

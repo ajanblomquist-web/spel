@@ -155,17 +155,22 @@ function IncomeService.Start()
 	while true do
 		task.wait(Balance.IncomeTickSeconds)
 		for _, player in DataService.LoadedPlayers() do
-			-- Recalculated every tick so boosts starting or ending show up at once.
-			IncomeService.Recalc(player)
-			local income = (player:GetAttribute("IncomePerSec") or 0) * Balance.IncomeTickSeconds
-			if income > 0 then
-				-- Keep coins whole numbers; carry the fraction to the next tick.
-				local total = income + (fractions[player] or 0)
-				local whole = math.floor(total)
-				fractions[player] = total - whole
-				if whole > 0 then
-					DataService.AddCoins(player, whole)
+			local ok, err = xpcall(function()
+				-- Recalculated every tick so boosts starting or ending show up at once.
+				IncomeService.Recalc(player)
+				local income = (player:GetAttribute("IncomePerSec") or 0) * Balance.IncomeTickSeconds
+				if income > 0 then
+					-- Keep coins whole numbers; carry the fraction to the next tick.
+					local total = income + (fractions[player] or 0)
+					local whole = math.floor(total)
+					fractions[player] = total - whole
+					if whole > 0 then
+						DataService.AddCoins(player, whole)
+					end
 				end
+			end, debug.traceback)
+			if not ok then
+				warn("[IncomeService] tick error: " .. tostring(err))
 			end
 		end
 	end

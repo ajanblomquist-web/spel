@@ -81,7 +81,12 @@ function MovementService.Start()
 		while true do
 			task.wait(REFRESH_INTERVAL)
 			for _, player in Players:GetPlayers() do
-				MovementService.Refresh(player)
+				local ok, err = xpcall(function()
+					MovementService.Refresh(player)
+				end, debug.traceback)
+				if not ok then
+					warn("[MovementService] tick error: " .. tostring(err))
+				end
 			end
 		end
 	end)
