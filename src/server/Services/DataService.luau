@@ -120,18 +120,22 @@ local function replicate(player: Player, field: string, value: any)
 	end
 end
 
-local function runRemoving(player: Player)
-	local entry = profiles[player]
-	if not entry or entry.RemovingDone then
-		return
-	end
-	entry.RemovingDone = true
+local function callRemoving(player: Player)
 	for _, callback in removingCallbacks do
 		local ok, err = xpcall(callback, debug.traceback, player)
 		if not ok then
 			warn("[DataService] OnRemoving callback error: " .. tostring(err))
 		end
 	end
+end
+
+local function runRemoving(player: Player)
+	local entry = profiles[player]
+	if not entry or entry.RemovingDone then
+		return
+	end
+	entry.RemovingDone = true
+	callRemoving(player)
 end
 
 local function loadPlayer(player: Player)
@@ -189,7 +193,8 @@ local function loadPlayer(player: Player)
 		return
 	end
 
-	profiles[player] = { Data = data, Profile = profile, RemovingDone = false }
+	local entry: Entry = { Data = data, Profile = profile, RemovingDone = false }
+	profiles[player] = entry
 
 	-- Right before every save, stamp the time. Right before the last save (leaving,
 	-- shutdown, or the save opening elsewhere), let services write their state.
@@ -215,11 +220,26 @@ local function loadPlayer(player: Player)
 
 	-- Run the other services' setup in order. Each one is protected so one
 	-- bug can't stop the rest from loading.
+	-- Some callbacks wait on Roblox (pass ownership, policy), so the player can
+	-- leave halfway. Then the leave cleanup has already run, so stop here and run
+	-- it again for whatever the later callbacks set up (a plot, for example).
 	for _, callback in loadedCallbacks do
 		local ok, err = xpcall(callback, debug.traceback, player, data)
 		if not ok then
 			warn("[DataService] OnLoaded callback error: " .. tostring(err))
 		end
+		if player.Parent ~= Players or profiles[player] ~= entry then
+			break
+		end
+	end
+	if player.Parent ~= Players or profiles[player] ~= entry then
+		-- Callbacks may read the data while cleaning up; the session is already
+		-- closed, so nothing they write is saved.
+		local current = profiles[player]
+		profiles[player] = entry
+		callRemoving(player)
+		profiles[player] = current
+		return
 	end
 
 	player:SetAttribute("Loaded", true)

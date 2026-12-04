@@ -19,6 +19,14 @@ function ProductService.Init(Services)
 	local BoostService = Services.BoostService
 
 	MonetizationService.OnProduct("RareEgg", function(player)
+		-- The only paid random item. Where Roblox restricts those, the Shop hides
+		-- it; if it's bought anyway, give coins instead so nothing is wasted.
+		if player:GetAttribute("PaidRandomBlocked") then
+			local coins = Products.CoinPackAmount(Products.Coins5h, IncomeService.Total(player))
+			DataService.AddCoins(player, coins)
+			Notify.Player(player, "+" .. FormatNumber(coins) .. " coins! Thanks!", "epic")
+			return
+		end
 		local egg = { Id = DataService.NewId(), Rarity = "Rare", Size = "Normal", Mutation = "None" }
 		NestService.GiveEgg(player, egg)
 		Notify.Player(player, "Rare Egg bought! Enjoy your new dino!", "epic")
